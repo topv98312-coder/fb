@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Connect</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#10141d;color:#f5f7fb;font-family:Arial,sans-serif}
+header{background:#171e2b;padding:16px;position:sticky;top:0;border-bottom:1px solid #2b3546}
+h1{margin:0;color:#68a8ff;font-size:25px}.wrap{max-width:650px;margin:auto;padding:14px}
+.card{background:#1a2230;border:1px solid #2b3546;border-radius:15px;padding:14px;margin:12px 0}
+textarea,input,select{width:100%;padding:12px;border-radius:10px;border:1px solid #354258;background:#101722;color:white;margin:6px 0}
+button{border:0;border-radius:10px;background:#347de0;color:white;padding:11px 15px;margin:4px;cursor:pointer;font-weight:bold}
+button.secondary{background:#344154}.post{white-space:pre-wrap;overflow-wrap:anywhere}.meta{color:#a8b6ca;font-size:13px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Connect</h1><div id="tagline">شبكتك الاجتماعية</div></div></header>
+<main class="wrap">
+<div class="card">
+<div class="row"><strong id="newPostLabel">منشور جديد</strong>
+<select id="lang" aria-label="Language" onchange="changeLang()"><option value="ar">العربية</option><option value="fr">Français</option><option value="en">English</option></select></div>
+<textarea id="postText" rows="3" placeholder="واش راك حاب تشارك؟"></textarea>
+<button onclick="addPost()" id="publishBtn">نشر</button>
+</div>
+<div class="card">
+<input id="search" placeholder="ابحث في المنشورات..." oninput="render()">
+</div>
+<div id="feed"></div>
+</main>
+<script>
+const translations={
+ar:{tag:'شبكتك الاجتماعية',newp:'منشور جديد',placeholder:'واش راك حاب تشارك؟',publish:'نشر',search:'ابحث في المنشورات...',like:'إعجاب',comment:'تعليق',delete:'حذف',comments:'التعليقات',empty:'مازال ما كاين حتى منشور.',name:'مستخدم Connect',commentPlaceholder:'اكتب تعليقك',send:'إرسال'},
+fr:{tag:'Votre réseau social',newp:'Nouvelle publication',placeholder:'Que souhaitez-vous partager ?',publish:'Publier',search:'Rechercher des publications...',like:'J’aime',comment:'Commenter',delete:'Supprimer',comments:'Commentaires',empty:'Aucune publication pour le moment.',name:'Utilisateur Connect',commentPlaceholder:'Écrire un commentaire',send:'Envoyer'},
+en:{tag:'Your social network',newp:'New post',placeholder:'What would you like to share?',publish:'Post',search:'Search posts...',like:'Like',comment:'Comment',delete:'Delete',comments:'Comments',empty:'No posts yet.',name:'Connect user',commentPlaceholder:'Write a comment',send:'Send'}
+};
+let lang=localStorage.getItem('connect_lang')||'ar';
+let posts=JSON.parse(localStorage.getItem('connect_posts')||'[]');
+function t(k){return translations[lang][k]}
+function save(){localStorage.setItem('connect_posts',JSON.stringify(posts))}
+function changeLang(){lang=document.getElementById('lang').value;localStorage.setItem('connect_lang',lang);applyLang();render()}
+function applyLang(){document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';document.getElementById('tagline').textContent=t('tag');document.getElementById('newPostLabel').textContent=t('newp');document.getElementById('postText').placeholder=t('placeholder');document.getElementById('publishBtn').textContent=t('publish');document.getElementById('search').placeholder=t('search')}
+function addPost(){let text=document.getElementById('postText').value.trim();if(!text)return;posts.unshift({id:Date.now(),text,likes:0,comments:[],time:new Date().toLocaleString(),liked:false});document.getElementById('postText').value='';save();render()}
+function like(id){let p=posts.find(x=>x.id===id);if(!p)return;p.liked=!p.liked;p.likes+=p.liked?1:-1;save();render()}
+function addComment(id){let input=document.getElementById('c'+id),text=input.value.trim();if(!text)return;let p=posts.find(x=>x.id===id);p.comments.push(text);save();render()}
+function del(id){posts=posts.filter(x=>x.id!==id);save();render()}
+function render(){let q=document.getElementById('search').value.toLowerCase();let feed=document.getElementById('feed');let shown=posts.filter(p=>p.text.toLowerCase().includes(q));feed.innerHTML='';if(!shown.length){feed.innerHTML='<div class="card">'+t('empty')+'</div>';return}
+shown.forEach(p=>{let card=document.createElement('section');card.className='card';let safe=document.createElement('div');safe.className='post';safe.textContent=p.text;let meta=document.createElement('div');meta.className='meta';meta.textContent=t('name')+' · '+p.time;card.append(meta,safe);let actions=document.createElement('div');actions.className='row';actions.innerHTML='<button onclick="like('+p.id+')">'+t('like')+' ('+p.likes+')</button><button class="secondary" onclick="del('+p.id+')">'+t('delete')+'</button>';card.append(actions);let title=document.createElement('strong');title.textContent=t('comments');card.append(title);p.comments.forEach(c=>{let el=document.createElement('p');el.className='post';el.textContent='• '+c;card.append(el)});let inp=document.createElement('input');inp.id='c'+p.id;inp.placeholder=t('commentPlaceholder');let btn=document.createElement('button');btn.textContent=t('send');btn.onclick=()=>addComment(p.id);card.append(inp,btn);feed.append(card)})}
+document.getElementById('lang').value=lang;applyLang();render();
+</script>
+</body>
+</html>
